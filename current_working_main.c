@@ -178,6 +178,38 @@ int main(void)
  		SPACE, CHAR_P, CHAR_L, CHAR_A, CHAR_C, CHAR_E, SPACE, CHAR_Y, CHAR_O, CHAR_U, CHAR_R,SPACE, CHAR_S, CHAR_H, CHAR_I, CHAR_P, CHAR_S,
  		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
 
+
+/* display "Player One Fire" */
+ char playerOneFire[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_O, CHAR_N, CHAR_E,
+ 		SPACE, CHAR_F, CHAR_I, CHAR_R, CHAR_E,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+	
+/* display "Player Two Fire"*/
+ char playerTwoFire[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_T, CHAR_W, CHAR_O,
+ 		SPACE, CHAR_F, CHAR_I, CHAR_R, CHAR_E,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+
+/* display "Player One Wins" */
+ char playerOneWins[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_O, CHAR_N, CHAR_E,
+ 		SPACE, CHAR_W, CHAR_I, CHAR_N, CHAR_S,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+
+/* display "Player Two Wins" */
+ char playerTwoWins[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_T, CHAR_W, CHAR_O,
+ 		SPACE, CHAR_W, CHAR_I, CHAR_N, CHAR_S,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
  /*display scrolling message for battleship here*/
 
  while (1)
@@ -241,8 +273,15 @@ int main(void)
 
   }
 
+#endif	
 
-
+// run game and title, readi inputs and game states	
+game_start();
+	while(1)
+	{
+		input_poll();
+		game_logic();
+	}
 }
 
 /**
