@@ -1,4 +1,4 @@
-
+  
 /********************************************************************************
 * Battleship implementation
 * @file battleship.c
@@ -18,7 +18,9 @@
 /* include statements */
 #include "main.h"
 #include "usb_host.h"
-#include "seg7.h"
+#include <stdbool.h>
+#include <stddef.h>
+#include "tmpl.h"    
 
 /* Private variables */
 I2C_HandleTypeDef hi2c1;
@@ -32,6 +34,10 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_TIM7_Init(void);
 void MX_USB_HOST_Process(void);
+void Error_Handler(void);
+void game_start(void);   /* game code is at the bottom of this file */
+void input_poll(void);
+void game_logic(void);
 
 
 /* declare local variables*/
@@ -80,8 +86,59 @@ static unsigned char vert_map_row=0;
 
 
 ///* Declare array for Song */
-Music Song[100];
-/* USER CODE END 0 */
+//Music Song[100];
+///* USER CODE END 0 */
+ /* "battleship" across */
+ char Message[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_B, CHAR_A, CHAR_T, CHAR_T, CHAR_L, CHAR_E, CHAR_S, CHAR_H, CHAR_I, CHAR_P,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+
+ /* "Player One Place Your Ships" here*/
+ char playerOnePlace[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_O, CHAR_N, CHAR_E,
+ 		SPACE, CHAR_P, CHAR_L, CHAR_A, CHAR_C, CHAR_E, SPACE, CHAR_Y, CHAR_O, CHAR_U, CHAR_R, SPACE, CHAR_S, CHAR_H, CHAR_I, CHAR_P, CHAR_S,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+
+ /*display "Player Two Place Your Ships" here*/
+ char playerTwoPlace[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_T, CHAR_W, CHAR_O,
+ 		SPACE, CHAR_P, CHAR_L, CHAR_A, CHAR_C, CHAR_E, SPACE, CHAR_Y, CHAR_O, CHAR_U, CHAR_R,SPACE, CHAR_S, CHAR_H, CHAR_I, CHAR_P, CHAR_S,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+
+ /* "Player One Fire" here*/
+ char playerOneFire[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_O, CHAR_N, CHAR_E,
+ 		SPACE, CHAR_F, CHAR_I, CHAR_R, CHAR_E,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+ /* "Player Two Fire" here*/
+ char playerTwoFire[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_T, CHAR_W, CHAR_O,
+ 		SPACE, CHAR_F, CHAR_I, CHAR_R, CHAR_E,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+ /* "Player One Wins" here*/
+ char playerOneWins[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_O, CHAR_N, CHAR_E,
+ 		SPACE, CHAR_W, CHAR_I, CHAR_N, CHAR_S,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
+ /* "Player Two Wins" here*/
+ char playerTwoWins[] =
+ 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
+ 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_T, CHAR_W, CHAR_O,
+ 		SPACE, CHAR_W, CHAR_I, CHAR_N, CHAR_S,
+ 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+
 /**
  * @brief  The application entry point.
  * @retval int
@@ -89,7 +146,7 @@ Music Song[100];
 int main(void)
 {
 
- /* resetting peripherals, initialize the Flash interface and Systick. */
+ /* resetting peripherals */
  HAL_Init();
 
 
@@ -137,13 +194,13 @@ int main(void)
 
  // Configure sequence length for 2 conversions
  ADC1->SQR1 &= ~(0xF<<20);
- ADC1->SQR1 |= (1<<20);
+ //ADC1->SQR1 |= (1<<20);   /* off: the game reads one pot at a time */
 
  // Set conversion sequence
  ADC1->SQR3 = (1<<0) | (2<<5);
 
  // Enable scan mode
- ADC1->CR1 |= (1<<8);
+ //ADC1->CR1 |= (1<<8);   /* scan mode off: the game reads one pot at a time */
 
  ADC1->CR2 |= 1;        // Turn on ADC1 by forcing bit 0 to 1 while keeping other bits
 
@@ -154,30 +211,11 @@ int main(void)
  TIM7->DIER |= 1; // Enable timer 7 interrupt
  TIM7->CR1 |= 1; // Enable timer counting
 
- /* "battleship" across marquee at start  */
- char Message[] =
- 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
- 		CHAR_B, CHAR_A, CHAR_T, CHAR_T, CHAR_L, CHAR_E, CHAR_S, CHAR_H, CHAR_I, CHAR_P,
- 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
-
-
- /* "Player One Place Your Ships" here*/
- char playerOnePlace[] =
- 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
- 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_O, CHAR_N, CHAR_E,
- 		SPACE, CHAR_P, CHAR_L, CHAR_A, CHAR_C, CHAR_E, SPACE, CHAR_Y, CHAR_O, CHAR_U, CHAR_R, SPACE, CHAR_S, CHAR_H, CHAR_I, CHAR_P, CHAR_S,
- 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
-
-
- /*display "Player Two Place Your Ships" here*/
- char playerTwoPlace[] =
- 		{SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,
- 		CHAR_P, CHAR_L, CHAR_A, CHAR_Y, CHAR_E, CHAR_R, SPACE, CHAR_T, CHAR_W, CHAR_O,
- 		SPACE, CHAR_P, CHAR_L, CHAR_A, CHAR_C, CHAR_E, SPACE, CHAR_Y, CHAR_O, CHAR_U, CHAR_R,SPACE, CHAR_S, CHAR_H, CHAR_I, CHAR_P, CHAR_S,
- 		SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE,SPACE};
+ /* the message arrays are now above main() so the game states can use them */
 
  /*display scrolling message for battleship here*/
 
+#if 0  
  while (1)
  {
 	  int i,j;
@@ -241,6 +279,15 @@ int main(void)
 
 
 
+#endif
+
+ /* run the game: show the title message, then read inputs and run the game states forever */
+ game_start();
+ while (1)
+ {
+	  input_poll();   /* read switches, buttons and potentiometers */
+	  game_logic();   /* run the current game state */
+ }
 }
 
 /**
@@ -444,31 +491,30 @@ static void MX_GPIO_Init(void)
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
-  /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
   while (1)
   {
   }
 }
-  /* USER CODE END Error_Handler_Debug */
-
-
-#ifdef  USE_FULL_ASSERT
-/**
-  * @brief  Reports the name of the source file and the source line number
-  *         where the assert_param error has occurred.
-  * @param  file: pointer to the source file name
-  * @param  line: assert_param error line source number
-  * @retval None
-  */
-void assert_failed(uint8_t *file, uint32_t line)
-{
-  /* USER CODE BEGIN 6 */
-  /* User can add his own implementation to report the file name and line number,
-     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
-  /* USER CODE END 6 */
-}
-#endif /* USE_FULL_ASSERT */
+//  /* USER CODE END Error_Handler_Debug */
+//
+//
+//#ifdef  USE_FULL_ASSERT
+///**
+//  * @brief  Reports the name of the source file and the source line number
+//  *         where the assert_param error has occurred.
+//  * @param  file: pointer to the source file name
+//  * @param  line: assert_param error line source number
+//  * @retval None
+//  */
+//void assert_failed(uint8_t *file, uint32_t line)
+//{
+//  /* USER CODE BEGIN 6 */
+//  /* User can add his own implementation to report the file name and line number,
+//     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
+//  /* USER CODE END 6 */
+//}
+//#endif /* USE_FULL_ASSERT */
 
 
 
